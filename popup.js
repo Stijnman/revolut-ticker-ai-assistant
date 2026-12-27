@@ -1,19 +1,29 @@
 document.addEventListener('DOMContentLoaded', () => {
-  // Load memory stats
+  const countElement = document.getElementById('count');
+  const logDiv = document.getElementById('log');
+  logDiv.textContent = 'Reading local memory status...';
+
+  // Load memory stats; an unavailable count is not evidence that memory is empty.
   chrome.storage.local.get(['tickerMemory'], (result) => {
+    if (chrome.runtime.lastError || !result) {
+      countElement.textContent = 'Unavailable';
+      logDiv.textContent = 'Could not load local memory count.';
+      return;
+    }
     const count = result.tickerMemory ? Object.keys(result.tickerMemory).length : 0;
-    document.getElementById('count').textContent = count;
+    countElement.textContent = count;
+    logDiv.textContent = 'Local memory count loaded.';
   });
 
-  // Clear memory button
+  // Clear memory button; only confirm deletion on a successful storage callback.
   document.getElementById('clear').addEventListener('click', () => {
     chrome.storage.local.remove('tickerMemory', () => {
-      document.getElementById('count').textContent = '0';
-      document.getElementById('log').innerHTML = '<div>Memory cleared</div>';
+      if (chrome.runtime.lastError) {
+        logDiv.textContent = 'Could not clear local memory. Retry to confirm deletion.';
+        return;
+      }
+      countElement.textContent = '0';
+      logDiv.textContent = 'Memory cleared';
     });
   });
-
-  // Show recent activity (simplified)
-  const logDiv = document.getElementById('log');
-  logDiv.innerHTML = '<div>Agent is running in background...</div>';
 });
